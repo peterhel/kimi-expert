@@ -67,7 +67,10 @@ c = os.path.expanduser("~/.config/kimi-pod/")
 r = lambda f: open(c + f).read().strip()
 cold = mode != "warm"
 gpu_id = os.environ.get("KIMI_GPU_ID", "NVIDIA RTX PRO 6000 Blackwell Server Edition")
-gpu_count = int(os.environ.get("KIMI_GPU_COUNT", "7"))
+# default card count depends on the model: GLM-5.3 (~217 GB) fits 4x RTX PRO 6000 (384 GB) with
+# context headroom (~$10.76/h); Kimi-K3 (~540 GB) needs 7x (672 GB, ~$18.83/h).
+_model = os.environ.get("KIMI_MODEL", "glm")
+gpu_count = int(os.environ.get("KIMI_GPU_COUNT", "4" if _model == "glm" else "7"))
 env = {
     "LLAMA_API_KEY": r("api_key"),
     "PUBLIC_KEY": open(os.path.expanduser("~/.ssh/id_runpod.pub")).read().strip(),
@@ -77,7 +80,7 @@ env = {
 }
 # pass overrides through to the boot script: KIMI_CTX shrinks KV for a <672 GB rig,
 # KIMI_ARCH pins the CUDA build archs (default builds a fat 80;90;100;120 binary)
-for k in ("KIMI_CTX", "KIMI_ARCH", "KIMI_NP"):
+for k in ("KIMI_MODEL", "KIMI_CTX", "KIMI_ARCH", "KIMI_NP"):
     if os.environ.get(k):
         env[k] = os.environ[k]
 body = {

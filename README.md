@@ -1,11 +1,16 @@
 # kimi-expert
 
-An on-demand, **uncensored Kimi-K3** (IQ1_S, ~540 GiB) you spin up on
-[Runpod](https://runpod.io) only when you need it, ask one question, and let it
-delete itself. Built as a [Claude Code](https://docs.claude.com/claude-code) skill, but
-the scripts work from any shell.
+An on-demand, **uncensored LLM** you spin up on [Runpod](https://runpod.io) only when you
+need it, ask one question, and let it delete itself. Built as a
+[Claude Code](https://docs.claude.com/claude-code) skill, but the scripts work from any shell.
 
-The point: a 540 GiB model is far too big to keep running. So this treats it as a
+Two models, picked with `KIMI_MODEL`:
+- **`glm` (default):** abliterated **GLM-5.3** (UD-IQ1_S, ~217 GB) — fits 4× RTX PRO 6000.
+- **`kimi`:** **Kimi-K3** (IQ1_S, ~540 GB) — needs 7× RTX PRO 6000.
+
+Each pins its own `llama.cpp` (GLM uses mainline `ggml-org/llama.cpp`, Kimi the unsloth k3 PR).
+
+The point: these models are far too big to keep running. So this treats inference as a
 **cold, queued, self-deleting function call** — you park a question, a GPU pod boots when
 capacity appears, answers, and tears itself down after 30 min of silence (3 h hard cap).
 No idle spend, no babysitting.
@@ -72,10 +77,12 @@ Key design choices:
 
 This is a personal setup, published as a working example. The listener shells out to a
 private helper (`q`) and `tmux` to notify the asking session; swap those for however you
-want to be told the answer landed. The model
-([`Ryanchen911/Kimi-K3-Uncensored-GGUF`](https://huggingface.co/Ryanchen911/Kimi-K3-Uncensored-GGUF))
-and the [unsloth `llama.cpp` fork](https://github.com/unslothai/llama.cpp) PR are pinned in
-`coldboot.sh`.
+want to be told the answer landed. The models
+([`huihui-ai/Huihui-GLM-5.3-abliterated-GGUF`](https://huggingface.co/huihui-ai/Huihui-GLM-5.3-abliterated-GGUF)
+and [`Ryanchen911/Kimi-K3-Uncensored-GGUF`](https://huggingface.co/Ryanchen911/Kimi-K3-Uncensored-GGUF))
+and their respective `llama.cpp` builds (mainline / the unsloth k3 PR) are pinned per-model in
+`coldboot.sh`. **GLM-5.3 is the default but has not yet been boot-tested** — if it fails to
+serve, `KIMI_MODEL=kimi` is the proven path.
 
 ## Set it up with your agent
 

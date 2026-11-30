@@ -3,9 +3,17 @@ name: kimi-expert
 description: Use when Peter asks for expert help ("fråga experten", "fråga Kimi", "säkerhetsexperten", "experthjälp"), when a pentest/security question needs an unfiltered second opinion, or when Anthropic refuses or blocks a prompt that Peter wants answered anyway. Also when he asks to start, stop, queue or check the Kimi pod on Runpod.
 ---
 
-# Kimi-expert (Kimi-K3 på Runpod)
+# Kimi-expert (avcensurerad LLM på Runpod)
 
-En avcensurerad Kimi-K3 (IQ1_S, 540 GiB) som startas vid behov. **Kall start, ingen volym:**
+En avcensurerad LLM som startas vid behov. **Modellval (`KIMI_MODEL`):**
+- **`glm` (förstaval, default):** abliterated **GLM-5.3** (UD-IQ1_S, ~217 GB,
+  `huihui-ai/Huihui-GLM-5.3-abliterated-GGUF`). Ryms på **4× RTX PRO 6000 (384 GB) ≈ $10.76/h**.
+  Kräver **mainline llama.cpp** (`ggml-org/llama.cpp`). **⚠️ OVERIFIERAD** — aldrig bootad; första
+  betalda boot måste bekräfta att mainline-bygget serverar den. Faller den → kör Kimi.
+- **`kimi`:** Kimi-K3 (IQ1_S, ~540 GB), bevisad. 7× RTX PRO 6000 (672 GB) ≈ $18.83/h, unsloth k3-fork.
+  Sätt `KIMI_MODEL=kimi` före `kimi-pod body` / create.
+
+**Kall start, ingen volym:**
 podden laddar ner modellen och bygger llama.cpp på container disk (~12 min), var den än landar.
 **Podden sköter sig själv:** `coldboot.sh` (följer med i env) laddar ner + bygger + startar servern,
 postar sin adress på ntfy och raderar podden efter 30 min tystnad eller 3 h totalt. På the client machine
@@ -20,22 +28,24 @@ Ladda `runpod:runpod-mcp` före första Runpod-anropet. Servern nås **bara** vi
 1. `kimi-pod status`. `health: {"status":"ok"}` → `kimi "…"` (eller `echo "…" | kimi`), klart. Annars vidare.
 2. Parkera frågan: `kimi-pod ask "…"`. Skriv den **fristående** — Kimi ser inget av sessionen, så ta med allt sammanhang.
 3. `get-balance`; under $30 → säg det och stoppa.
-4. Stock-läs korten i prioritetsordning nedan med `get-gpu-type` (`id`+`count` från raden,
+4. **VRAM-mål beror på modellen:** GLM-5.3 (default, ~217 GB vikter) behöver ~**384 GB** →
+   **4× RTX PRO 6000** är prio 1. Kimi (`KIMI_MODEL=kimi`, ~540 GB) behöver ~**672 GB** → **7×**.
+   Stock-läs korten i prioritetsordning nedan med `get-gpu-type` (`id`+`count` från raden,
    `include:["AVAILABILITY"]`, `product:["POD"]`, `cloud:"SECURE"`, vilket DC som helst). Ta
-   **första raden som inte är `availability: NONE`**. Modellen (~540 GB vikter) kräver bevisat
-   ≥672 GB totalt; alla rader ger det. `coldboot.sh` känner av kortets arch och bygger för det,
-   så vilket NVIDIA-kort som helst duger — **inte AMD** (MI300X/MI350 är ROCm, boot-skriptet är CUDA).
+   **första raden som inte är `availability: NONE`**. `coldboot.sh` känner av kortets arch och
+   bygger för det, så vilket NVIDIA-kort som helst duger — **inte AMD** (MI300X/MI350 är ROCm).
 
-   | Prioritet | GPU-id (`KIMI_GPU_ID`) | antal | total VRAM | $/h (secure) |
+   | Prioritet | GPU-id (`KIMI_GPU_ID`) | antal GLM / Kimi | VRAM GLM / Kimi | $/h GLM / Kimi (secure) |
    |---|---|---|---|---|
-   | 1 | `NVIDIA RTX PRO 6000 Blackwell Server Edition` | 7 | 672 GB | $18.83 |
-   | 2 | `NVIDIA RTX PRO 6000 Blackwell Workstation Edition` | 7 | 672 GB | $19.53 |
-   | 3 | `NVIDIA H100 NVL` | 8 | 752 GB | $25.52 |
-   | 4 | `NVIDIA H200` | 5 | 705 GB | $26.45 |
-   | 5 | `NVIDIA B300 SXM6 AC` | 3 | 864 GB | $31.47 |
-   | 6 | `NVIDIA B200` | 4 | 720 GB | $35.96 |
+   | 1 | `NVIDIA RTX PRO 6000 Blackwell Server Edition` | 4 / 7 | 384 / 672 GB | $10.76 / $18.83 |
+   | 2 | `NVIDIA RTX PRO 6000 Blackwell Workstation Edition` | 4 / 7 | 384 / 672 GB | $11.16 / $19.53 |
+   | 3 | `NVIDIA H100 NVL` | 4 / 8 | 376 / 752 GB | $12.76 / $25.52 |
+   | 4 | `NVIDIA H200` | 3 / 5 | 423 / 705 GB | $15.87 / $26.45 |
+   | 5 | `NVIDIA B300 SXM6 AC` | 2 / 3 | 576 / 864 GB | $20.98 / $31.47 |
+   | 6 | `NVIDIA B200` | 3 / 4 | 540 / 720 GB | $26.97 / $35.96 |
 
-   Är kortet **inte** prio 1, exportera `KIMI_GPU_ID`/`KIMI_GPU_COUNT` från raden innan
+   `kimi-pod body` sätter default-antalet (4 för GLM, 7 för Kimi). Är kortet **inte** prio 1,
+   exportera `KIMI_GPU_ID`/`KIMI_GPU_COUNT` från raden (GLM-kolumnen om default-modell) innan
    `kimi-pod body` (A100/H100-80 GB ryms inte i ≤8 kort → uteslutna; de kräver `KIMI_CTX`
    nedskruvat och tas bara manuellt). H200/B200/B300 kan ge `GPU_CONCURRENCY_EXCEEDED` (kontot
    får ibland bara ett sådant kort åt gången) → fall tillbaka på kö.
