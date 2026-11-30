@@ -81,8 +81,8 @@ want to be told the answer landed. The models
 ([`huihui-ai/Huihui-GLM-5.3-abliterated-GGUF`](https://huggingface.co/huihui-ai/Huihui-GLM-5.3-abliterated-GGUF)
 and [`Ryanchen911/Kimi-K3-Uncensored-GGUF`](https://huggingface.co/Ryanchen911/Kimi-K3-Uncensored-GGUF))
 and their respective `llama.cpp` builds (mainline / the unsloth k3 PR) are pinned per-model in
-`coldboot.sh`. **GLM-5.3 is the default but has not yet been boot-tested** — if it fails to
-serve, `KIMI_MODEL=kimi` is the proven path.
+`coldboot.sh`. **GLM-5.3 is the default and is boot-verified** (2026-11-30, mainline llama.cpp,
+~23 tok/s on 4× A100); `KIMI_MODEL=kimi` remains the alternate.
 
 ## Set it up with your agent
 

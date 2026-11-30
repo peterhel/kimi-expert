@@ -8,8 +8,8 @@ description: Use when Peter asks for expert help ("fråga experten", "fråga Kim
 En avcensurerad LLM som startas vid behov. **Modellval (`KIMI_MODEL`):**
 - **`glm` (förstaval, default):** abliterated **GLM-5.3** (UD-IQ1_S, ~217 GB,
   `huihui-ai/Huihui-GLM-5.3-abliterated-GGUF`). Ryms på **4× RTX PRO 6000 (384 GB) ≈ $10.76/h**.
-  Kräver **mainline llama.cpp** (`ggml-org/llama.cpp`). **⚠️ OVERIFIERAD** — aldrig bootad; första
-  betalda boot måste bekräfta att mainline-bygget serverar den. Faller den → kör Kimi.
+  Kräver **mainline llama.cpp** (`ggml-org/llama.cpp`). **✅ Verifierad 2026-11-30** på 4× A100
+  (32k ctx, ~$8.76/h): mainline-bygget serverar GLM-5.3, ~23 tok/s, klarade logik- + JWT-test.
 - **`kimi`:** Kimi-K3 (IQ1_S, ~540 GB), bevisad. 7× RTX PRO 6000 (672 GB) ≈ $18.83/h, unsloth k3-fork.
   Sätt `KIMI_MODEL=kimi` före `kimi-pod body` / create.
 
